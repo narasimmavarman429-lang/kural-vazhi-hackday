@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>குரல் வழி — Kural Vazhi | தமிழ் குரல் சுற்றுலா வழிகாட்டி</title>
+<meta name="description" content="குரல் வழி — தமிழில் பேசி, தமிழ்நாட்டின் சுற்றுலா இடங்களைப் பற்றி தமிழிலேயே கேட்டறியும் குரல் வழிகாட்டி.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<!-- Leaflet map (OpenStreetMap). If the CDN fails, the map is hidden and everything else keeps working. -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --bg:#04141c;
+    --bg2:#07202c;
+    --panel:#0a2a3a;
+    --panel2:#0e3648;
+    --gold:#f2c14e;
+    --gold2:#ffd97a;
+    --teal:#2dd4bf;
+    --text:#f4f1e6;
+    --muted:#a8c3cc;
+    --border:rgba(242,193,78,.28);
+    --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Noto Sans Tamil','Inter',system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, rgba(45,212,191,.14), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(242,193,78,.12), transparent 55%),
+      linear-gradient(180deg,var(--bg),var(--bg2) 55%,var(--bg));
+    color:var(--text);
+    min-height:100vh;
+    line-height:1.75;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 18px 60px}
+
+  /* ---------- Header ---------- */
+  header{padding:38px 0 10px;text-align:center}
+  .badge{
+    display:inline-block;font-size:13px;letter-spacing:.14em;color:var(--gold2);
+    border:1px solid var(--border);border-radius:999px;padding:5px 14px;
+    background:rgba(242,193,78,.07);margin-bottom:16px;
+  }
+  h1{
+    font-size:clamp(38px,7vw,64px);font-weight:800;line-height:1.15;
+    background:linear-gradient(92deg,#fff7e0,var(--gold2) 45%,var(--teal));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  h1 .en{display:block;font-size:clamp(15px,2.6vw,22px);letter-spacing:.35em;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-top:6px;font-weight:600}
+  .tagline{font-size:clamp(17px,2.6vw,21px);color:#e8e2cf;margin-top:14px}
+  .tagline b{color:var(--gold2)}
+
+  /* ---------- Search ---------- */
+  .search-card{
+    margin:28px auto 8px;max-width:760px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:var(--shadow);
+  }
+  .search-row{display:flex;gap:10px;flex-wrap:wrap}
+  .search-row input{
+    flex:1 1 260px;font:inherit;font-size:19px;padding:14px 16px;border-radius:14px;
+    border:1px solid rgba(255,255,255,.16);background:#06202e;color:var(--text);outline:none;
+  }
+  .search-row input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.18)}
+  .search-row input::placeholder{color:#7fa3ad}
+  button{
+    font:inherit;font-weight:700;border:none;cursor:pointer;border-radius:14px;
+    padding:14px 20px;font-size:17px;transition:transform .12s ease,filter .12s ease;
+  }
+  button:active{transform:scale(.97)}
+  .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a2a05}
+  .btn-gold:hover{filter:brightness(1.07)}
+  .btn-mic{background:linear-gradient(180deg,#2dd4bf,#14b8a6);color:#04302a;display:inline-flex;align-items:center;gap:8px}
+  .btn-mic:hover{filter:brightness(1.08)}
+  .btn-mic.listening{background:linear-gradient(180deg,#fb7185,#f43f5e);color:#fff;animation:pulse 1.1s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(244,63,94,.5)}70%{box-shadow:0 0 0 14px rgba(244,63,94,0)}100%{box-shadow:0 0 0 0 rgba(244,63,94,0)}}
+  .mic-icon{width:20px;height:20px;flex:none}
+  .hint{margin-top:12px;font-size:14.5px;color:var(--muted);text-align:center}
+  .hint b{color:#d7e6ea}
+  .status{margin-top:10px;min-height:26px;text-align:center;font-size:15.5px;color:var(--teal)}
+  .status.warn{color:#fda4af}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+  .chip{
+    font-size:14.5px;padding:6px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.05);color:#e8e2cf;cursor:pointer;
+  }
+  .chip:hover{border-color:var(--gold);color:var(--gold2)}
+
+  /* ---------- Detail panel ---------- */
+  .detail{
+    display:none;margin:26px auto 0;max-width:860px;background:linear-gradient(180deg,#0d3348,#082635);
+    border:1px solid var(--border);border-radius:22px;padding:26px;box-shadow:var(--shadow);
+  }
+  .detail.show{display:block;animation:rise .35s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .detail .emoji{font-size:44px;line-height:1}
+  .detail h2{font-size:clamp(26px,4.5vw,36px);margin:8px 0 2px;color:#fff7e0}
+  .detail .en-name{font-size:16px;letter-spacing:.06em;color:var(--teal);font-family:'Inter',sans-serif}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  .meta span{
+    font-size:14.5px;background:rgba(242,193,78,.1);border:1px solid var(--border);
+    color:#ffe9b0;border-radius:999px;padding:4px 12px;
+  }
+  .detail p.desc{font-size:18.5px;color:#f0ead8}
+  .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .fact{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:14px 16px}
+  .fact h3{font-size:15px;color:var(--gold2);margin-bottom:4px}
+  .fact p{font-size:16.5px;color:#e8e2cf}
+  .detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .btn-ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid rgba(255,255,255,.18)}
+  .btn-ghost:hover{border-color:var(--gold);color:var(--gold2)}
+
+  /* ---------- Place cards ---------- */
+  .section-title{text-align:center;margin:44px 0 6px;font-size:clamp(24px,4vw,32px);color:#fff7e0}
+  .section-sub{text-align:center;color:var(--muted);font-size:16px;margin-bottom:22px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .card{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid rgba(255,255,255,.1);
+    border-radius:18px;padding:20px;cursor:pointer;transition:transform .15s ease,border-color .15s ease;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--gold)}
+  .card .emoji{font-size:36px}
+  .card h3{font-size:21px;margin:8px 0 2px;color:#fff7e0}
+  .card .en{font-family:'Inter',sans-serif;font-size:13.5px;letter-spacing:.05em;color:var(--teal)}
+  .card .dist{font-size:14.5px;color:var(--muted);margin-top:8px}
+  .card .go{margin-top:12px;font-size:14.5px;font-weight:700;color:var(--gold2)}
+
+  footer{margin-top:52px;text-align:center;color:var(--muted);font-size:14.5px;border-top:1px solid rgba(255,255,255,.08);padding-top:22px}
+  footer b{color:#e8e2cf}
+
+  /* ---------- Location + Map ---------- */
+  .btn-loc{
+    margin-top:14px;width:100%;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff;
+    font-size:18px;padding:16px 20px;border-radius:14px;
+  }
+  .btn-loc:hover{filter:brightness(1.08)}
+  .btn-loc:disabled{opacity:.6;cursor:wait}
+  .loc-status{margin-top:10px;min-height:24px;text-align:center;font-size:15.5px;color:#7dd3fc}
+  .loc-status.warn{color:#fda4af}
+  #map{
+    height:420px;border-radius:20px;border:1px solid var(--border);
+    box-shadow:var(--shadow);z-index:0;background:#0a2a3a;
+  }
+  .leaflet-popup-content{font-family:'Noto Sans Tamil',sans-serif;font-size:15px;line-height:1.6}
+  .leaflet-popup-content b{font-size:16.5px}
+  .near-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .near-card{position:relative}
+  .near-card.nearest{border-color:var(--gold);box-shadow:0 0 0 2px rgba(242,193,78,.35),var(--shadow)}
+  .km-badge{
+    position:absolute;top:14px;right:14px;background:linear-gradient(180deg,var(--gold2),var(--gold));
+    color:#3a2a05;font-weight:800;font-size:14px;border-radius:999px;padding:4px 12px;
+  }
+  .dir-link{
+    display:inline-block;margin-top:12px;font-size:15px;font-weight:700;color:#7dd3fc;text-decoration:none;
+    border:1px solid rgba(125,211,252,.4);border-radius:999px;padding:6px 14px;
+  }
+  .dir-link:hover{background:rgba(56,189,248,.15)}
+  .btn-dir{background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+  .btn-dir:hover{filter:brightness(1.08)}
+
+  @media (max-width:640px){
+    .detail-grid{grid-template-columns:1fr}
+    .search-row button{flex:1}
+    .detail{padding:20px}
+  }
+
+  /* ---------- Hackday 2.0 additions ---------- */
+  body.big-text{font-size:20px}
+  body.big-text .detail p.desc{font-size:22px}
+  body.big-text .fact p{font-size:19px}
+  body.big-text .card p{font-size:18px}
+  .a11y-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .plan-box{margin-top:18px;background:rgba(45,212,191,.07);border:1px solid rgba(45,212,191,.35);border-radius:16px;padding:16px}
+  .plan-box h3{color:var(--teal);font-size:17px;margin-bottom:8px}
+  .plan-box label{display:flex;gap:10px;align-items:flex-start;font-size:16.5px;color:#e8e2cf;padding:5px 0;cursor:pointer}
+  .plan-box input[type=checkbox]{width:20px;height:20px;margin-top:4px;accent-color:#2dd4bf;flex:none}
+  .plan-note{font-size:14px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge">தமிழ் குரல் சுற்றுலா வழிகாட்டி</div>
+    <h1>குரல் வழி<span class="en">KURAL VAZHI</span></h1>
+    <p class="tagline">உங்கள் குரலே வழிகாட்டி — <b>தமிழில் பேசுங்கள்</b>, தமிழ்நாட்டின் அழகை <b>தமிழிலேயே கேளுங்கள்</b>.</p>
+  </header>
+
+  <!-- Search -->
+  <section class="search-card" aria-label="இடம் தேடல்">
+    <div class="search-row">
+      <input id="searchInput" type="text" autocomplete="off"
+             placeholder="இடத்தின் பெயரை எழுதுங்கள்… எ.கா. மதுரை / Ooty"
+             aria-label="சுற்றுலா இடத்தைத் தேடுங்கள்">
+      <button id="searchBtn" class="btn-gold">தேடு</button>
+      <button id="micBtn" class="btn-mic" aria-label="குரலில் தேடுங்கள்">
+        <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        <span id="micLabel">பேசித் தேடு</span>
+      </button>
+    </div>
+    <p class="hint">எழுதியும் தேடலாம், <b>பேசியும் தேடலாம்</b>. இடத்தைத் தேர்ந்தெடுத்தால் தமிழில் விவரம் <b>குரலில் ஒலிக்கும்</b>.</p>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <button id="locBtn" class="btn-loc">📍 என் இருப்பிடம் — அருகில் உள்ள இடங்கள்</button>
+    <div class="a11y-row">
+      <button id="bigTextBtn" class="btn-ghost" aria-pressed="false">🔎 பெரிய எழுத்து</button>
+    </div>
+    <div id="locStatus" class="loc-status" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- Map -->
+  <section id="mapSection" aria-label="சுற்றுலா இடங்கள் வரைபடம்">
+    <h2 class="section-title">🗺️ வரைபடத்தில் இடங்கள்</h2>
+    <p class="section-sub">வரைபடத்தில் ஒரு குறியைத் தொட்டால் அந்த இடத்தின் விவரம் வரும்</p>
+    <div id="map"></div>
+  </section>
+
+  <!-- Near you -->
+  <section id="nearSection" style="display:none" aria-label="உங்களுக்கு அருகில் உள்ள இடங்கள்">
+    <h2 class="section-title">🧭 உங்களுக்கு அருகில்</h2>
+    <p class="section-sub" id="nearSub">உங்கள் இருப்பிடத்திலிருந்து தூரத்தின் அடிப்படையில் வரிசைப்படுத்தப்பட்டுள்ளது</p>
+    <div class="near-grid" id="nearGrid"></div>
+  </section>
+
+  <!-- Detail panel -->
+  <section id="detail" class="detail" aria-live="polite"></section>
+
+  <!-- All places -->
+  <h2 class="section-title">10 புகழ்பெற்ற சுற்றுலா இடங்கள்</h2>
+  <p class="section-sub">எந்த இடத்தையும் தொட்டு விவரம் கேளுங்கள்</p>
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <p><b>குரல் வழி</b> — தமிழ்நாட்டின் பாரம்பரியத்தை ஒவ்வொரு தமிழரின் குரலிலும் கொண்டு சேர்க்கும் முயற்சி.</p>
+    <p>உருவாக்கம்: நரசிம்ம வர்மன் · Hackday 2.0 (Decodep Community) 2026</p>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   குரல் வழி — Kural Vazhi
+   Tamil voice tour guide: type or speak a place name,
+   hear the details spoken back in Tamil.
+   ============================================================ */
+
+/* ---------- Places database (10 Tamil Nadu tourist places) ---------- */
+const PLACES = [
+  {
+    id:"madurai", emoji:"🛕",
+    ta:"மதுரை மீனாட்சி கோயில்", en:"Madurai Meenakshi Temple",
+    district:"மதுரை மாவட்டம்", districtEn:"Madurai", lat:9.9195, lng:78.1193,
+    desc:"வைகை நதிக்கரையில் அமைந்துள்ள மதுரை, தமிழ்நாட்டின் பழமையான நகரங்களில் ஒன்று. இங்குள்ள மீனாட்சி சுந்தரேசுவரர் கோயில், வண்ணமயமான கோபுரங்களுக்கும் சிற்ப வேலைப்பாடுகளுக்கும் உலகப் புகழ் பெற்றது. ஆயிரங்கால் மண்டபம் இந்தக் கோயிலின் சிறப்பு. ஒவ்வொரு ஆண்டும் நடைபெறும் சித்திரைத் திருவிழா லட்சக்கணக்கான பக்தர்களை ஈர்க்கிறது.",
+    best:"அக்டோபர் முதல் மார்ச் வரை (சித்திரைத் திருவிழா — ஏப்ரல்)",
+    reach:"மதுரை ரயில் நிலையம் (கோயிலிலிருந்து 1 கி.மீ) · மதுரை விமான நிலையம் (12 கி.மீ)",
+    keys:["மதுரை","மீனாட்சி","madurai","meenakshi","meenatchi","vaigai","வைகை","கோயில் நகரம்"]
+  },
+  {
+    id:"rameswaram", emoji:"🌊",
+    ta:"ராமேஸ்வரம்", en:"Rameswaram",
+    district:"ராமநாதபுரம் மாவட்டம்", districtEn:"Ramanathapuram", lat:9.2876, lng:79.3129,
+    desc:"இந்தியாவின் புனிதத் தலங்களில் ஒன்றான ராமேஸ்வரம், பாம்பன் தீவில் அமைந்துள்ளது. ராமநாதசுவாமி கோயிலின் நீண்ட தாழ்வாரங்கள் உலகிலேயே மிக நீளமானவை. இங்குள்ள 22 புனித தீர்த்தங்களில் நீராடுவது சிறப்பு. அருகில் உள்ள தனுஷ்கோடி, கடலில் மூழ்கிய நகரத்தின் எச்சங்களுக்குப் பெயர் பெற்றது.",
+    best:"அக்டோபர் முதல் ஏப்ரல் வரை",
+    reach:"ராமேஸ்வரம் ரயில் நிலையம் · மதுரை விமான நிலையம் (170 கி.மீ) · பாம்பன் பாலம் வழியாகச் சாலை",
+    keys:["ராமேஸ்வரம்","ராமேஸ்வரம்","rameswaram","rameshwaram","pamban","பாம்பன்","dhanushkodi","தனுஷ்கோடி","ramanathaswamy"]
+  },
+  {
+    id:"thanjavur", emoji:"🏛️",
+    ta:"தஞ்சாவூர் பெரிய கோயில்", en:"Thanjavur Brihadeeswarar Temple",
+    district:"தஞ்சாவூர் மாவட்டம்", districtEn:"Thanjavur", lat:10.7828, lng:79.1318,
+    desc:"சோழர் காலத்தின் பெருமையைச் சொல்லும் தஞ்சாவூர் பெரிய கோயிலை ராஜராஜ சோழன் கி.பி. 1010-இல் கட்டினார். 66 மீட்டர் உயரமான விமானம் ஒரே கல்லால் ஆன சிகரத்துடன் விளங்குகிறது. இந்தக் கோயில் யுனெஸ்கோ உலகப் பாரம்பரிய தளமாக அறிவிக்கப்பட்டுள்ளது. தஞ்சாவூர் ஓவியம் மற்றும் வெண்கலச் சிலைகளுக்கும் இந்நகரம் புகழ்பெற்றது.",
+    best:"நவம்பர் முதல் பிப்ரவரி வரை",
+    reach:"தஞ்சாவூர் ரயில் நிலையம் · திருச்சி விமான நிலையம் (60 கி.மீ)",
+    keys:["தஞ்சாவூர்","தஞ்சை","பெரிய கோயில்","thanjavur","tanjore","brihadeeswarar","big temple","rajaraja","ராஜராஜன்"]
+  },
+  {
+    id:"kanchipuram", emoji:"🥻",
+    ta:"காஞ்சிபுரம்", en:"Kanchipuram",
+    district:"காஞ்சிபுரம் மாவட்டம்", districtEn:"Kanchipuram", lat:12.8342, lng:79.7036,
+    desc:"'கோயில் நகரம்' என்றும் 'பட்டு நகரம்' என்றும் அழைக்கப்படும் காஞ்சிபுரம், பல்லவர் காலத்தின் தலைநகரமாக இருந்தது. கைலாசநாதர் கோயில், ஏகாம்பரநாதர் கோயில் உள்ளிட்ட பழமையான கோயில்கள் இங்கு நிறைந்துள்ளன. உலகப் புகழ்பெற்ற காஞ்சிபுரம் பட்டுப் புடவைகள் இங்கு கைத்தறியில் நெய்யப்படுகின்றன.",
+    best:"அக்டோபர் முதல் மார்ச் வரை",
+    reach:"காஞ்சிபுரம் ரயில் நிலையம் · சென்னை விமான நிலையம் (75 கி.மீ)",
+    keys:["காஞ்சிபுரம்","காஞ்சி","kanchipuram","kanchi","silk","பட்டு","kailasanathar","கைலாசநாதர்"]
+  },
+  {
+    id:"ooty", emoji:"🏔️",
+    ta:"ஊட்டி", en:"Ooty (Udhagamandalam)",
+    district:"நீலகிரி மாவட்டம்", districtEn:"Nilgiris", lat:11.4102, lng:76.6950,
+    desc:"'மலைகளின் ராணி' என்று அழைக்கப்படும் ஊட்டி, நீலகிரி மலையில் 2,240 மீட்டர் உயரத்தில் அமைந்துள்ளது. படகு இல்லம், தாவரவியல் பூங்கா, தொட்டபெட்டா சிகரம் ஆகியவை முக்கிய இடங்கள். மேட்டுப்பாளையத்திலிருந்து செல்லும் மலை ரயில் பயணம் யுனெஸ்கோ பாரம்பரிய அந்தஸ்து பெற்றது. குளிர்ந்த காலநிலையும் தேயிலைத் தோட்டங்களும் இதன் அடையாளம்.",
+    best:"அக்டோபர் முதல் ஜூன் வரை (கோடை மலர் கண்காட்சி — மே)",
+    reach:"மேட்டுப்பாளையம் ரயில் நிலையம் + மலை ரயில் · கோயம்புத்தூர் விமான நிலையம் (90 கி.மீ)",
+    keys:["ஊட்டி","ooty","udhagamandalam","nilgiris","நீலகிரி","doddabetta","தொட்டபெட்டா","queen of hills"]
+  },
+  {
+    id:"kanyakumari", emoji:"🌅",
+    ta:"கன்னியாகுமரி", en:"Kanyakumari",
+    district:"கன்னியாகுமரி மாவட்டம்", districtEn:"Kanyakumari", lat:8.0883, lng:77.5385,
+    desc:"இந்தியாவின் தென் முனையான கன்னியாகுமரியில் வங்காள விரிகுடா, அரபிக் கடல், இந்தியப் பெருங்கடல் ஆகிய மூன்று கடல்களும் சங்கமிக்கின்றன. கடல் நடுவில் உள்ள விவேகானந்தர் பாறை நினைவிடமும் 133 அடி உயர திருவள்ளுவர் சிலையும் புகழ்பெற்றவை. இங்கு சூரிய உதயமும் சூரிய அஸ்தமனமும் ஒரே இடத்தில் காணலாம்.",
+    best:"அக்டோபர் முதல் மார்ச் வரை",
+    reach:"கன்னியாகுமரி ரயில் நிலையம் · திருவனந்தபுரம் விமான நிலையம் (90 கி.மீ)",
+    keys:["கன்னியாகுமரி","kanyakumari","vivekananda","விவேகானந்தர்","thiruvalluvar","திருவள்ளுவர்","cape comorin","குமரி"]
+  },
+  {
+    id:"mamallapuram", emoji:"🗿",
+    ta:"மாமல்லபுரம்", en:"Mamallapuram (Mahabalipuram)",
+    district:"செங்கல்பட்டு மாவட்டம்", districtEn:"Chengalpattu", lat:12.6167, lng:80.1917,
+    desc:"பல்லவர் காலத்துக் கலைப் பொக்கிஷமான மாமல்லபுரம், கடற்கரைக் கோயிலுக்கும் பஞ்சரதங்களுக்கும் புகழ்பெற்றது. கி.பி. 7-8-ஆம் நூற்றாண்டில் கட்டப்பட்ட இந்தச் சிற்பங்கள் யுனெஸ்கோ உலகப் பாரம்பரிய தளமாகும். 'அர்ச்சுனன் தபசு' என்ற பாறைச் சிற்பம் உலகின் மிகப் பெரிய பாறைச் செதுக்கல்களில் ஒன்று. சென்னையிலிருந்து வெறும் 60 கி.மீ தொலைவில் உள்ளது.",
+    best:"நவம்பர் முதல் பிப்ரவரி வரை (நடன விழா — டிசம்பர்/ஜனவரி)",
+    reach:"செங்கல்பட்டு ரயில் நிலையம் (30 கி.மீ) · சென்னை விமான நிலையம் (55 கி.மீ)",
+    keys:["மாமல்லபுரம்","மகாபலிபுரம்","mamallapuram","mahabalipuram","shore temple","கடற்கரை கோயில்","pallava","பல்லவர்"]
+  },
+  {
+    id:"srirangam", emoji:"🪔",
+    ta:"ஸ்ரீரங்கம்", en:"Srirangam",
+    district:"திருச்சிராப்பள்ளி மாவட்டம்", districtEn:"Tiruchirappalli", lat:10.8625, lng:78.6897,
+    desc:"காவிரி மற்றும் கொள்ளிடம் ஆறுகளுக்கு இடையே உள்ள தீவில் அமைந்த ஸ்ரீரங்கம், உலகின் மிகப் பெரிய இயங்கும் இந்துக் கோயில்களில் ஒன்று. 156 ஏக்கர் பரப்பில் 21 கோபுரங்களுடன் விளங்கும் அரங்கநாதர் கோயில் வைணவத்தின் முதன்மைத் தலம். டிசம்பர் மாதம் நடைபெறும் வைகுண்ட ஏகாதசி திருவிழா மிகச் சிறப்பானது.",
+    best:"அக்டோபர் முதல் மார்ச் வரை (வைகுண்ட ஏகாதசி — டிசம்பர்)",
+    reach:"ஸ்ரீரங்கம் ரயில் நிலையம் · திருச்சி விமான நிலையம் (15 கி.மீ)",
+    keys:["ஸ்ரீரங்கம்","srirangam","trichy","திருச்சி","ranganathar","அரங்கநாதர்","kaveri","காவிரி"]
+  },
+  {
+    id:"narthamalai", emoji:"⛰️",
+    ta:"நார்த்தாமலை", en:"Narthamalai",
+    district:"புதுக்கோட்டை மாவட்டம்", districtEn:"Pudukkottai", lat:10.517, lng:78.75,
+    desc:"புதுக்கோட்டை அருகே உள்ள நார்த்தாமலை, ஒன்பது மலைகள் கொண்ட பாரம்பரியத் தலம். 9-ஆம் நூற்றாண்டில் முத்தரையர் காலத்தில் கட்டப்பட்ட விஜயாலய சோழீஸ்வரம் கோயில் இங்குள்ள பழமையான கற்கோயில். வட்ட வடிவ விமானம் இதன் தனிச்சிறப்பு. அமைதியான இயற்கைச் சூழலும் வரலாற்றுச் சிறப்பும் கொண்ட இந்த இடம் இன்னும் பலரால் அறியப்படாத பொக்கிஷம்.",
+    best:"அக்டோபர் முதல் பிப்ரவரி வரை",
+    reach:"புதுக்கோட்டை ரயில் நிலையம் (20 கி.மீ) · திருச்சி விமான நிலையம் (55 கி.மீ)",
+    keys:["நார்த்தாமலை","narthamalai","pudukkottai","புதுக்கோட்டை","vijayalaya","விஜயாலய","mutharaiyar","முத்தரையர்"]
+  },
+  {
+    id:"hogenakkal", emoji:"💦",
+    ta:"ஒகேனக்கல்", en:"Hogenakkal Falls",
+    district:"தருமபுரி மாவட்டம்", districtEn:"Dharmapuri", lat:12.1167, lng:77.7667,
+    desc:"'இந்தியாவின் நயாகரா' என்று அழைக்கப்படும் ஒகேனக்கல் நீர்வீழ்ச்சி, காவிரி ஆற்றில் அமைந்துள்ளது. பாறைகளுக்கு இடையே விழும் நீரின் புகை போன்ற தோற்றமே 'ஒகேனக்கல்' (புகைக்கும் பாறை) என்ற பெயருக்குக் காரணம். பரிசல் பயணமும் மூலிகை எண்ணெய் மசாஜும் இங்கு புகழ்பெற்றவை. மழைக்காலத்தில் நீர்வீழ்ச்சியின் அழகு உச்சத்தில் இருக்கும்.",
+    best:"ஜூலை முதல் அக்டோபர் வரை (மழைக்காலம்)",
+    reach:"தருமபுரி ரயில் நிலையம் (45 கி.மீ) · பெங்களூரு விமான நிலையம் (180 கி.மீ)",
+    keys:["ஒகேனக்கல்","hogenakkal","hogenakal","falls","நீர்வீழ்ச்சி","dharmapuri","தருமபுரி","niagara"]
+  }
+];
+
+/* ---------- DOM refs ---------- */
+const grid = document.getElementById('grid');
+const detail = document.getElementById('detail');
+const statusEl = document.getElementById('status');
+const input = document.getElementById('searchInput');
+const micBtn = document.getElementById('micBtn');
+const micLabel = document.getElementById('micLabel');
+
+/* ---------- Speech: Tamil voice out ---------- */
+let tamilVoice = null;
+function pickTamilVoice(){
+  const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  tamilVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ta')) || null;
+}
+if ('speechSynthesis' in window){
+  pickTamilVoice();
+  speechSynthesis.onvoiceschanged = pickTamilVoice;
+}
+function speak(text){
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ta-IN';
+  if (tamilVoice) u.voice = tamilVoice;
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+function stopSpeak(){
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+/* ---------- Matching: Tamil + English keywords ---------- */
+function normalize(s){
+  return (s || '').toLowerCase().replace(/[.,!?;:'"()\-_/]/g,' ').replace(/\s+/g,' ').trim();
+}
+function findPlace(query){
+  const q = normalize(query);
+  if (!q) return null;
+  // Exact / substring match against every keyword, name and district.
+  let best = null, bestScore = 0;
+  for (const p of PLACES){
+    const hay = [p.ta, p.en, p.district, p.districtEn, ...p.keys].map(normalize);
+    for (const h of hay){
+      let score = 0;
+      if (h === q) score = 100;
+      else if (q.includes(h)) score = 80 + h.length;      // spoken sentence contains the keyword
+      else if (h.includes(q) && q.length >= 3) score = 60; // typed prefix
+      if (score > bestScore){ bestScore = score; best = p; }
+    }
+  }
+  return best;
+}
+
+/* ---------- Render: cards + detail ---------- */
+function setStatus(msg, warn){
+  statusEl.textContent = msg || '';
+  statusEl.className = 'status' + (warn ? ' warn' : '');
+}
+
+function renderCards(){
+  grid.innerHTML = PLACES.map(p => `
+    <article class="card" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.ta} விவரம்">
+      <div class="emoji">${p.emoji}</div>
+      <h3>${p.ta}</h3>
+      <div class="en">${p.en}</div>
+      <div class="dist">📍 ${p.district}</div>
+      <div class="go">விவரம் கேளுங்கள் →</div>
+      <a class="dir-link" href="${directionsUrl(p)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🧭 வழி காட்டு</a>
+    </article>`).join('');
+  grid.querySelectorAll('.card').forEach(c => {
+    const open = () => selectPlace(PLACES.find(p => p.id === c.dataset.id), true);
+    c.addEventListener('click', open);
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+}
+
+function renderChips(){
+  const chips = document.getElementById('chips');
+  chips.innerHTML = PLACES.map(p => `<button class="chip" data-id="${p.id}">${p.emoji} ${p.ta.split(' ')[0]}</button>`).join('');
+  chips.querySelectorAll('.chip').forEach(ch =>
+    ch.addEventListener('click', () => selectPlace(PLACES.find(p => p.id === ch.dataset.id), true)));
+}
+
+function directionsUrl(p){
+  return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+}
+
+function selectPlace(p, announce){
+  if (!p) return;
+  const km = userPos ? haversineKm(userPos.lat, userPos.lng, p.lat, p.lng) : null;
+  detail.innerHTML = `
+    <div class="emoji">${p.emoji}</div>
+    <h2>${p.ta}</h2>
+    <div class="en-name">${p.en}</div>
+    <div class="meta">
+      <span>📍 ${p.district}</span>
+      <span>🗓️ சிறந்த காலம்: ${p.best}</span>
+      ${km !== null ? `<span>🧭 உங்களிடமிருந்து ${km.toFixed(1)} கி.மீ</span>` : ''}
+    </div>
+    <p class="desc">${p.desc}</p>
+    <div class="detail-grid">
+      <div class="fact"><h3>🗓️ செல்லச் சிறந்த காலம்</h3><p>${p.best}</p></div>
+      <div class="fact"><h3>🚆 எப்படிச் செல்வது</h3><p>${p.reach}</p></div>
+    </div>
+    <div class="detail-actions">
+      <button class="btn-gold" id="speakBtn">🔊 மீண்டும் கேளுங்கள்</button>
+      <a class="btn-dir" href="${directionsUrl(p)}" target="_blank" rel="noopener" style="padding:14px 20px;border-radius:14px;font-weight:700;font-size:17px">🧭 வழி காட்டு</a>
+      <button class="btn-ghost" id="planBtn">✅ என் பயணத் திட்டம்</button>
+      <button class="btn-ghost" id="shareBtn">📤 பகிர்</button>
+      <button class="btn-ghost" id="stopBtn">⏹ நிறுத்து</button>
+    </div>
+    <div class="plan-box" id="planBox" style="display:none"></div>`;
+  detail.classList.add('show');
+  detail.scrollIntoView({behavior:'smooth', block:'nearest'});
+  document.getElementById('speakBtn').addEventListener('click', () => speakPlace(p));
+  document.getElementById('stopBtn').addEventListener('click', stopSpeak);
+  document.getElementById('planBtn').addEventListener('click', () => togglePlan(p));
+  document.getElementById('shareBtn').addEventListener('click', () => sharePlace(p));
+  setStatus(`✅ ${p.ta} — விவரம் கீழே உள்ளது.`);
+  if (announce) speakPlace(p);
+  if (map && markers[p.id]){ map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 9)); markers[p.id].openPopup(); }
+}
+
+
+/* ---------- Hackday 2.0: visit plan, share, big text ---------- */
+function planItems(p){
+  return [
+    `${p.ta} செல்லச் சிறந்த காலம்: ${p.best}`,
+    `எப்படிச் செல்வது: ${p.reach}`,
+    'காலையில் சீக்கிரம் செல்லுங்கள் — கூட்டம் குறைவாக இருக்கும்',
+    'தண்ணீர், அடையாள அட்டை, கைபேசி சார்ஜ் எடுத்துச் செல்லுங்கள்',
+    'வழி காட்டு பொத்தானில் வரைபட வழியைச் சேமித்து வையுங்கள்'
+  ];
+}
+function togglePlan(p){
+  const box = document.getElementById('planBox');
+  if (box.style.display !== 'none'){ box.style.display = 'none'; return; }
+  const key = 'kv-plan-' + p.id;
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) { saved = []; }
+  box.innerHTML = `<h3>✅ ${p.ta} — என் பயணத் திட்டம்</h3>` +
+    planItems(p).map((t, i) =>
+      `<label><input type="checkbox" data-i="${i}" ${saved.includes(i) ? 'checked' : ''}> <span>${t}</span></label>`).join('') +
+    `<p class="plan-note">தட்டியவை இந்தக் கைபேசியிலேயே சேமிக்கப்படும். மீண்டும் வந்தாலும் இருக்கும்.</p>`;
+  box.style.display = 'block';
+  box.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => {
+    const done = [...box.querySelectorAll('input:checked')].map(x => Number(x.dataset.i));
+    try { localStorage.setItem(key, JSON.stringify(done)); } catch(e) {}
+  }));
+  speak(`${p.ta} பயணத் திட்டம் திறந்துள்ளது. ஒவ்வொன்றாகத் தட்டி முடியுங்கள்.`);
+}
+async function sharePlace(p){
+  const text = `${p.ta} (${p.en}) — குரல் வழி தமிழ் குரல் வழிகாட்டியில் கேளுங்கள். சிறந்த காலம்: ${p.best}`;
+  const url = location.href.split('#')[0] + '#' + p.id;
+  try {
+    if (navigator.share){ await navigator.share({title: p.ta, text, url}); return; }
+    throw new Error('no-share');
+  } catch(e) {
+    try { await navigator.clipboard.writeText(text + ' ' + url); setStatus('✅ இணைப்பு நகலெடுக்கப்பட்டது — யாருக்கும் அனுப்பலாம்.'); }
+    catch(e2) { setStatus('பகிர முடியவில்லை. இந்தப் பக்க இணைப்பை நகலெடுத்து அனுப்புங்கள்.', true); }
+  }
+}
+document.getElementById('bigTextBtn').addEventListener('click', function(){
+  const on = document.body.classList.toggle('big-text');
+  this.setAttribute('aria-pressed', on ? 'true' : 'false');
+  this.textContent = on ? '🔎 சாதாரண எழுத்து' : '🔎 பெரிய எழுத்து';
+  try { localStorage.setItem('kv-big-text', on ? '1' : '0'); } catch(e) {}
+});
+try {
+  if (localStorage.getItem('kv-big-text') === '1'){
+    document.body.classList.add('big-text');
+    const b = document.getElementById('bigTextBtn');
+    b.setAttribute('aria-pressed', 'true'); b.textContent = '🔎 சாதாரண எழுத்து';
+  }
+} catch(e) {}
+
+function speakPlace(p){
+  speak(`${p.ta}. ${p.district}. ${p.desc} செல்லச் சிறந்த காலம்: ${p.best}. எப்படிச் செல்வது: ${p.reach}.`);
+}
+
+/* ---------- Search ---------- */
+function doSearch(){
+  const q = input.value.trim();
+  if (!q){ setStatus('முதலில் ஒரு இடத்தின் பெயரை எழுதுங்கள் அல்லது பேசுங்கள்.', true); return; }
+  const p = findPlace(q);
+  if (p){ selectPlace(p, true); }
+  else{
+    setStatus(`"${q}" — இந்த இடம் எங்கள் பட்டியலில் இல்லை. கீழே உள்ள 10 இடங்களில் ஒன்றைத் தேர்ந்தெடுங்கள்.`, true);
+    speak('மன்னிக்கவும், இந்த இடம் எங்கள் பட்டியலில் இல்லை. கீழே உள்ள பத்து இடங்களில் ஒன்றைத் தேர்ந்தெடுங்கள்.');
+  }
+}
+document.getElementById('searchBtn').addEventListener('click', doSearch);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+/* ---------- Voice search: Web Speech API (ta-IN) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+
+if (SR){
+  rec = new SR();
+  rec.lang = 'ta-IN';
+  rec.interimResults = false;
+  rec.maxAlternatives = 3;
+
+  rec.onresult = e => {
+    const alts = [...e.results[0]].map(r => r.transcript);
+    input.value = alts[0];
+    // Try every alternative so a mis-heard name still matches.
+    const p = alts.map(findPlace).find(Boolean);
+    if (p){ selectPlace(p, true); }
+    else doSearch();
+  };
+  rec.onerror = e => {
+    listening = false; micBtn.classList.remove('listening'); micLabel.textContent = 'பேசித் தேடு';
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      setStatus('மைக்ரோஃபோன் அனுமதி தேவை. Browser-இல் mic அனுமதி கொடுத்து மீண்டும் முயற்சி செய்யுங்கள், அல்லது எழுதித் தேடுங்கள்.', true);
+    } else if (e.error === 'no-speech'){
+      setStatus('குரல் கேட்கவில்லை. மீண்டும் பேசித் தேடுங்கள்.', true);
+    } else {
+      setStatus('குரல் தேடலில் சிக்கல். எழுதித் தேடிப் பாருங்கள்.', true);
+    }
+  };
+  rec.onend = () => {
+    listening = false; micBtn.classList.remove('listening'); micLabel.textContent = 'பேசித் தேடு';
+  };
+
+  micBtn.addEventListener('click', () => {
+    if (listening){ rec.stop(); return; }
+    stopSpeak();
+    try{
+      rec.start();
+      listening = true; micBtn.classList.add('listening'); micLabel.textContent = 'கேட்கிறேன்… நிறுத்த தொடுங்கள்';
+      setStatus('🎙️ பேசுங்கள் — எ.கா. "மதுரை" அல்லது "ஊட்டி பற்றி சொல்லு"');
+    }catch(err){
+      setStatus('குரல் தேடலைத் தொடங்க முடியவில்லை. எழுதித் தேடுங்கள்.', true);
+    }
+  });
+} else {
+  // Graceful fallback: no SpeechRecognition in this browser.
+  micBtn.addEventListener('click', () => {
+    setStatus('இந்த browser-இல் குரல் தேடல் இல்லை. Chrome browser-இல் திறந்து பேசித் தேடலாம் — அல்லது இங்கே எழுதித் தேடுங்கள்.', true);
+  });
+}
+
+/* ---------- Map (Leaflet + OpenStreetMap) ---------- */
+let map = null;
+const markers = {};
+let userMarker = null;
+let userPos = null; // {lat, lng} once geolocation succeeds
+
+function initMap(){
+  if (typeof L === 'undefined'){
+    // Leaflet CDN failed — hide the map, keep everything else working.
+    document.getElementById('mapSection').style.display = 'none';
+    return;
+  }
+  map = L.map('map').setView([10.9, 78.6], 7); // Tamil Nadu
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  for (const p of PLACES){
+    const m = L.marker([p.lat, p.lng]).addTo(map);
+    m.bindPopup(`<b>${p.emoji} ${p.ta}</b><br>${p.district}<br><a href="#" data-place="${p.id}">விவரம் கேளுங்கள் →</a>`);
+    m.on('click', () => selectPlace(p, true));
+    markers[p.id] = m;
+  }
+  // Popup "details" link selects the place too.
+  map.on('popupopen', e => {
+    const link = e.popup.getElement().querySelector('[data-place]');
+    if (link) link.addEventListener('click', ev => {
+      ev.preventDefault();
+      selectPlace(PLACES.find(p => p.id === link.dataset.place), true);
+    });
+  });
+}
+
+/* ---------- Distance (Haversine) ---------- */
+function haversineKm(lat1, lng1, lat2, lng2){
+  const R = 6371; // Earth radius in km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+            Math.sin(dLng/2) * Math.sin(dLng/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function placesByDistance(lat, lng){
+  return PLACES
+    .map(p => ({ place: p, km: haversineKm(lat, lng, p.lat, p.lng) }))
+    .sort((a, b) => a.km - b.km);
+}
+
+/* ---------- Live location: "Near you" ---------- */
+const locBtn = document.getElementById('locBtn');
+const locStatus = document.getElementById('locStatus');
+
+function setLocStatus(msg, warn){
+  locStatus.textContent = msg || '';
+  locStatus.className = 'loc-status' + (warn ? ' warn' : '');
+}
+
+function renderNearYou(sorted){
+  const section = document.getElementById('nearSection');
+  const nearGrid = document.getElementById('nearGrid');
+  nearGrid.innerHTML = sorted.map(({place:p, km}, i) => `
+    <article class="card near-card${i === 0 ? ' nearest' : ''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.ta} விவரம்">
+      <div class="km-badge">${km.toFixed(1)} கி.மீ</div>
+      <div class="emoji">${p.emoji}</div>
+      <h3>${p.ta}</h3>
+      <div class="en">${p.en}</div>
+      <div class="dist">📍 ${p.district}${i === 0 ? ' · <b style="color:var(--gold2)">மிக அருகில்</b>' : ''}</div>
+      <div class="go">விவரம் கேளுங்கள் →</div>
+      <a class="dir-link" href="${directionsUrl(p)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🧭 வழி காட்டு</a>
+    </article>`).join('');
+  nearGrid.querySelectorAll('.card').forEach(c => {
+    const open = () => selectPlace(PLACES.find(p => p.id === c.dataset.id), true);
+    c.addEventListener('click', open);
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  section.style.display = '';
+  section.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function onLocationSuccess(pos){
+  userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  locBtn.disabled = false;
+  locBtn.textContent = '📍 என் இருப்பிடம் — அருகில் உள்ள இடங்கள்';
+  const sorted = placesByDistance(userPos.lat, userPos.lng);
+  const nearest = sorted[0];
+  setLocStatus(`✅ உங்கள் இருப்பிடம் கிடைத்தது. மிக அருகில்: ${nearest.place.ta} — ${nearest.km.toFixed(1)} கி.மீ`);
+  renderNearYou(sorted);
+  speak(`உங்களுக்கு மிக அருகில் உள்ள இடம் ${nearest.place.ta}, ${nearest.km.toFixed(1)} கிலோமீட்டர் தூரத்தில் உள்ளது.`);
+  if (map){
+    if (userMarker) userMarker.remove();
+    userMarker = L.marker([userPos.lat, userPos.lng], {
+      icon: L.divIcon({ className:'', html:'<div style="font-size:30px;line-height:1">📍</div>', iconSize:[30,30], iconAnchor:[15,28] })
+    }).addTo(map).bindPopup('<b>நீங்கள் இங்கே இருக்கிறீர்கள்</b>');
+    // Fit user + nearest 3 places in view.
+    const bounds = L.latLngBounds([[userPos.lat, userPos.lng],
+      ...sorted.slice(0,3).map(({place:p}) => [p.lat, p.lng])]);
+    map.fitBounds(bounds.pad(0.25));
+  }
+}
+
+function onLocationError(err){
+  locBtn.disabled = false;
+  locBtn.textContent = '📍 என் இருப்பிடம் — அருகில் உள்ள இடங்கள்';
+  if (err && err.code === 1){ // PERMISSION_DENIED
+    setLocStatus('இருப்பிட அனுமதி கிடைக்கவில்லை. Browser-இல் location அனுமதி கொடுத்து மீண்டும் முயற்சி செய்யுங்கள் — அல்லது கீழே உள்ள இடங்களை நேரடியாகத் தேர்ந்தெடுங்கள்.', true);
+  } else if (err && err.code === 3){ // TIMEOUT
+    setLocStatus('இருப்பிடம் கிடைக்க நேரம் ஆகிறது. மீண்டும் முயற்சி செய்யுங்கள், அல்லது கீழே உள்ள இடங்களைத் தேர்ந்தெடுங்கள்.', true);
+  } else {
+    setLocStatus('இருப்பிடத்தைக் கண்டறிய முடியவில்லை. கீழே உள்ள இடங்களை நேரடியாகத் தேர்ந்தெடுங்கள்.', true);
+  }
+}
+
+locBtn.addEventListener('click', () => {
+  if (!('geolocation' in navigator)){
+    setLocStatus('இந்த browser-இல் இருப்பிட வசதி இல்லை. கீழே உள்ள இடங்களை நேரடியாகத் தேர்ந்தெடுங்கள்.', true);
+    return;
+  }
+  locBtn.disabled = true;
+  locBtn.textContent = '📍 இருப்பிடம் தேடுகிறேன்…';
+  setLocStatus('உங்கள் இருப்பிடத்தைக் கண்டறிகிறேன்…');
+  navigator.geolocation.getCurrentPosition(onLocationSuccess, onLocationError,
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+});
+
+/* ---------- Init ---------- */
+renderCards();
+renderChips();
+(function(){ const id = location.hash.replace('#',''); const p = PLACES.find(x => x.id === id); if (p) selectPlace(p, false); })();
+initMap();
+</script>
+</body>
+</html>
